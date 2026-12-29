@@ -43,6 +43,16 @@ def read_pad(xinput):
     return None
 
 
+def arm_command(pad):
+    """The "pan,tilt,head,center" command the firmware expects."""
+    center = int(bool(pad.buttons & BUTTON_A))
+    return f"{speed(pad.lx)},{speed(pad.ly)},{speed(pad.rx)},{center}"
+
+
+def load_xinput():
+    return ctypes.windll.LoadLibrary("xinput1_4.dll")
+
+
 def open_output(args):
     if args.host:
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -66,7 +76,7 @@ def main():
     target.add_argument("--test", action="store_true")
     args = parser.parse_args()
 
-    xinput = ctypes.windll.LoadLibrary("xinput1_4.dll")
+    xinput = load_xinput()
     send = open_output(args)
     try:
         while True:
@@ -76,9 +86,7 @@ def main():
                 print("\rNo controller found" + " " * 20, end="", flush=True)
                 time.sleep(0.5)
                 continue
-            command = "{},{},{},{}".format(
-                speed(pad.lx), speed(pad.ly), speed(pad.rx),
-                int(bool(pad.buttons & BUTTON_A)))
+            command = arm_command(pad)
             send((command + "\n").encode())
             print(f"\r{command:<40}", end="", flush=True)
             time.sleep(0.02)
